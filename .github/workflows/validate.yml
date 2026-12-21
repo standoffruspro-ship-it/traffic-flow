@@ -1,0 +1,23 @@
+name: Validate Godot project
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check project with Godot 4.3
+        run: |
+          docker run --rm \
+            -v "$PWD:/game" \
+            -w /game \
+            barichello/godot-ci:4.3 \
+            godot --headless --editor --path . --quit
