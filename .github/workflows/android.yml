@@ -28,7 +28,16 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
-            godot --headless --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
+            mkdir -p /root/.local/share/godot/export_templates /root/.config
+            mv /root/.config/godot /root/.config/godot-ci-backup 2>/dev/null || true
+            mkdir -p /root/.config/godot
+            mv /root/.local/share/godot/export_templates/4.3.stable /root/.local/share/godot/export_templates/4.3.stable-ci 2>/dev/null || true
+            mkdir -p /root/.local/share/godot/export_templates/4.3.stable
+            if [ -d /root/.local/share/godot/export_templates/4.3.stable-ci ]; then
+              mv /root/.local/share/godot/export_templates/4.3.stable-ci/* /root/.local/share/godot/export_templates/4.3.stable/ || true
+            fi
+            godot --headless --editor --path . --quit
+            godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
