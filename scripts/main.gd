@@ -98,9 +98,28 @@ func _build_world() -> void:
     env_node.environment = env
     add_child(env_node)
 
+    # Mobile-friendly atmosphere and color grading.
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.18, 0.34, 0.52)
+    sky_material.sky_horizon_color = Color(0.68, 0.76, 0.82)
+    sky_material.ground_bottom_color = Color(0.12, 0.16, 0.13)
+    sky_material.ground_horizon_color = Color(0.48, 0.54, 0.52)
+    env.sky.sky_material = sky_material
+    env.ambient_light_energy = 0.72
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+    env.adjustment_enabled = true
+    env.adjustment_brightness = 1.03
+    env.adjustment_contrast = 1.08
+    env.adjustment_saturation = 1.12
+    env.glow_enabled = true
+    env.glow_intensity = 0.35
+    env.glow_strength = 0.55
+    env.glow_bloom = 0.08
+
     road_material = StandardMaterial3D.new()
     road_material.albedo_color = Color(0.105, 0.115, 0.125)
-    road_material.roughness = 0.88
+    road_material.roughness = 0.82
+    road_material.metallic = 0.04
     var road := MeshInstance3D.new()
     var road_mesh := BoxMesh.new()
     road_mesh.size = Vector3(15, 0.2, ROAD_LENGTH)
@@ -111,6 +130,14 @@ func _build_world() -> void:
     _box("Left shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(-8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
     _box("Right shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
 
+    # Broad terrain gives the highway a believable setting beyond the shoulders.
+    _box("Roadside terrain", Vector3(220, 0.45, ROAD_LENGTH + 30.0), Vector3(0, -0.48, -100), Color(0.16, 0.22, 0.16))
+    _build_environment_details()
+
+    # Bright edge lines and lane separators.
+    for edge_x in [-7.05, 7.05]:
+        _box("Road edge line", Vector3(0.10, 0.035, ROAD_LENGTH), Vector3(edge_x, -0.015, -100), Color(0.82, 0.84, 0.81))
+
     for x in [-3.6, 0.0, 3.6]:
         for z in range(-220, 20, 12):
             _box("Lane marking", Vector3(0.12, 0.025, 5.5), Vector3(x, -0.025, z), Color(0.88, 0.89, 0.86))
@@ -119,6 +146,55 @@ func _build_world() -> void:
         _box("Guardrail", Vector3(0.16, 0.75, ROAD_LENGTH), Vector3(x, 0.38, -100), Color(0.42, 0.45, 0.48))
         for z in range(-220, 20, 12):
             _box("Guardrail post", Vector3(0.2, 0.9, 0.2), Vector3(x, 0.35, z), Color(0.32, 0.35, 0.38))
+
+
+func _build_environment_details() -> void:
+    # Low-cost roadside trees and distant terrain silhouettes.
+    for i in range(34):
+        var side := -1.0 if i % 2 == 0 else 1.0
+        var z := -220.0 + float(i) * 7.0 + randf_range(-2.0, 2.0)
+        var x := side * randf_range(13.0, 25.0)
+        var scale_factor := randf_range(0.8, 1.45)
+
+        var trunk := MeshInstance3D.new()
+        var trunk_mesh := CylinderMesh.new()
+        trunk_mesh.top_radius = 0.12 * scale_factor
+        trunk_mesh.bottom_radius = 0.2 * scale_factor
+        trunk_mesh.height = 1.8 * scale_factor
+        trunk.mesh = trunk_mesh
+        trunk.position = Vector3(x, 0.55 * scale_factor, z)
+        var trunk_mat := StandardMaterial3D.new()
+        trunk_mat.albedo_color = Color(0.20, 0.13, 0.085)
+        trunk_mat.roughness = 0.96
+        trunk.material_override = trunk_mat
+        add_child(trunk)
+
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 1.05 * scale_factor
+        crown_mesh.height = 2.1 * scale_factor
+        crown.mesh = crown_mesh
+        crown.position = Vector3(x, 1.9 * scale_factor, z)
+        var crown_mat := StandardMaterial3D.new()
+        crown_mat.albedo_color = Color(0.12 + randf() * 0.06, 0.24 + randf() * 0.08, 0.13)
+        crown_mat.roughness = 0.95
+        crown.material_override = crown_mat
+        add_child(crown)
+
+    # Soft hills at the horizon break up the flat background without costly terrain meshes.
+    for i in range(10):
+        var hill := MeshInstance3D.new()
+        var hill_mesh := SphereMesh.new()
+        hill_mesh.radius = randf_range(12.0, 22.0)
+        hill_mesh.height = randf_range(10.0, 19.0)
+        hill.mesh = hill_mesh
+        var side := -1.0 if i % 2 == 0 else 1.0
+        hill.position = Vector3(side * randf_range(42.0, 95.0), -1.0, -170.0 - float(i) * 9.0)
+        var hill_mat := StandardMaterial3D.new()
+        hill_mat.albedo_color = Color(0.19, 0.27, 0.20)
+        hill_mat.roughness = 1.0
+        hill.material_override = hill_mat
+        add_child(hill)
 
 func _build_car() -> void:
     car = Node3D.new()
@@ -139,6 +215,9 @@ func _build_car() -> void:
 
     camera = Camera3D.new()
     camera.current = true
+    camera.fov = 72.0
+    camera.near = 0.08
+    camera.far = 320.0
     car.add_child(camera)
 
 
