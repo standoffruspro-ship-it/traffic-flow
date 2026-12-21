@@ -28,11 +28,7 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
-            wget -q https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot-templates.tpz
-            mkdir -p /tmp/godot-templates
-            unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
-            mkdir -p /root/.local/share/godot/export_templates/4.3.stable
-            cp -r /tmp/godot-templates/templates/. /root/.local/share/godot/export_templates/4.3.stable/
+            godot --headless --editor --path . --install-android-build-template
             godot --headless --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
