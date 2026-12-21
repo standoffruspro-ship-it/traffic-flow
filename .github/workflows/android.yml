@@ -42,8 +42,22 @@ jobs:
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.tres"
             echo "=== Godot Android editor settings ==="
             cat "$HOME/.config/godot/editor_settings-4.tres"
-            godot --headless --editor --path . --quit
-            godot --headless --verbose --path . --export-debug "Android" /game/build/TRAFFIC_FLOW.apk'
+            echo "=== Godot version ==="
+            godot --version
+            echo "=== Export presets ==="
+            godot --headless --path /game --list
+            echo "=== Export attempt ==="
+            set +e
+            godot --headless --verbose --path /game --export-debug "Android" /game/build/TRAFFIC_FLOW.apk 2>&1 | tee /tmp/godot-export.log
+            export_rc=${PIPESTATUS[0]}
+            set -e
+            echo "GODOT_EXPORT_EXIT=$export_rc"
+            echo "=== Files in build ==="
+            find /game/build -maxdepth 3 -type f -printf "%p %s bytes\\n"
+            echo "=== APK search ==="
+            find /game -type f -iname "*.apk" -printf "%p %s bytes\\n"
+            test "$export_rc" -eq 0
+            test -s /game/build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
