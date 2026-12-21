@@ -22,6 +22,8 @@ var sun: DirectionalLight3D
 var rain: GPUParticles3D
 var weather_mode := 0
 var day_clock := 0.0
+var weather_button: Button
+var world_env: Environment
 
 func _ready() -> void:
     randomize()
@@ -82,6 +84,7 @@ func _build_world() -> void:
 
     var env_node := WorldEnvironment.new()
     var env := Environment.new()
+    world_env = env
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -229,18 +232,28 @@ func _cycle_weather() -> void:
             road_material.roughness = 0.88
             sun.light_energy = 1.25
             sun.light_color = Color(1.0, 0.96, 0.88)
+            world_env.fog_enabled = false
+            weather_button.text = "WEATHER: CLEAR"
         1:
             rain.emitting = false
             road_material.albedo_color = Color(0.12, 0.13, 0.15)
             road_material.roughness = 0.62
             sun.light_energy = 0.78
             sun.light_color = Color(0.72, 0.78, 0.86)
+            world_env.fog_enabled = true
+            world_env.fog_light_color = Color(0.62, 0.68, 0.76)
+            world_env.fog_density = 0.008
+            weather_button.text = "WEATHER: CLOUDY"
         2:
             rain.emitting = true
             road_material.albedo_color = Color(0.055, 0.065, 0.08)
             road_material.roughness = 0.24
             sun.light_energy = 0.48
             sun.light_color = Color(0.62, 0.7, 0.82)
+            world_env.fog_enabled = true
+            world_env.fog_light_color = Color(0.48, 0.55, 0.64)
+            world_env.fog_density = 0.014
+            weather_button.text = "WEATHER: RAIN"
 
 func _build_hud() -> void:
     var hud := CanvasLayer.new()
@@ -258,7 +271,7 @@ func _build_hud() -> void:
     _add_hold_button(hud, "▶", Vector2(125, 560), Vector2(78, 78), "right")
     _add_hold_button(hud, "BRAKE", Vector2(900, 560), Vector2(125, 90), "brake")
     _add_hold_button(hud, "GAS", Vector2(1050, 560), Vector2(125, 90), "gas")
-    var weather_button := Button.new()
+    weather_button = Button.new()
     weather_button.text = "WEATHER: CLEAR"
     weather_button.position = Vector2(900, 25)
     weather_button.size = Vector2(185, 48)
