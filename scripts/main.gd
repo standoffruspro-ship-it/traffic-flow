@@ -17,6 +17,11 @@ var speed_label: Label
 var gear_label: Label
 var steering_visual := 0.0
 var wheel_nodes: Array[MeshInstance3D] = []
+var road_material: StandardMaterial3D
+var sun: DirectionalLight3D
+var rain: GPUParticles3D
+var weather_mode := 0
+var day_clock := 0.0
 
 func _ready() -> void:
     randomize()
@@ -24,6 +29,7 @@ func _ready() -> void:
     _build_car()
     _build_traffic()
     _build_hud()
+    _build_weather_effects()
 
 func _physics_process(delta: float) -> void:
     var left := left_pressed or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
@@ -50,6 +56,11 @@ func _physics_process(delta: float) -> void:
     for wheel in wheel_nodes:
         wheel.rotate_x(wheel_spin)
 
+    day_clock += delta * 0.012
+    sun.rotation_degrees = Vector3(-28.0 - sin(day_clock) * 38.0, -25.0, 0.0)
+    if rain != null:
+        rain.global_position = car.global_position + Vector3(0.0, 7.0, -12.0)
+
     var travel := speed_kmh / 3.6 * delta
     for vehicle in traffic:
         vehicle.position.z += travel * 0.85
@@ -63,7 +74,7 @@ func _physics_process(delta: float) -> void:
     camera.rotation_degrees = Vector3(-2.0 if camera_inside else -12.0, 0.0, 0.0)
 
 func _build_world() -> void:
-    var sun := DirectionalLight3D.new()
+    sun = DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-42, -25, 0)
     sun.light_energy = 1.25
     sun.shadow_enabled = true
@@ -78,7 +89,16 @@ func _build_world() -> void:
     env_node.environment = env
     add_child(env_node)
 
-    _box("Road", Vector3(15, 0.2, ROAD_LENGTH), Vector3(0, -0.15, -100), Color(0.105, 0.115, 0.125))
+    road_material = StandardMaterial3D.new()
+    road_material.albedo_color = Color(0.105, 0.115, 0.125)
+    road_material.roughness = 0.88
+    var road := MeshInstance3D.new()
+    var road_mesh := BoxMesh.new()
+    road_mesh.size = Vector3(15, 0.2, ROAD_LENGTH)
+    road.mesh = road_mesh
+    road.position = Vector3(0, -0.15, -100)
+    road.material_override = road_material
+    add_child(road)
     _box("Left shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(-8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
     _box("Right shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
 
@@ -168,6 +188,60 @@ func _add_wheels(parent: Node3D, width: float, length: float, wheel_radius: floa
             hub.material_override = metal
             parent.add_child(hub)
 
+
+func _build_weather_effects() -> void:
+    rain = GPUParticles3D.new()
+    rain.name = "RainParticles"
+    rain.amount = 700
+    rain.lifetime = 1.15
+    rain.emitting = false
+    rain.local_coords = false
+    rain.visibility_aabb = AABB(Vector3(-12, -10, -35), Vector3(24, 22, 46))
+
+    var process := ParticleProcessMaterial.new()
+    process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    process.emission_box_extents = Vector3(9.0, 5.0, 22.0)
+    process.direction = Vector3(0.0, -1.0, 0.0)
+    process.spread = 5.0
+    process.initial_velocity_min = 17.0
+    process.initial_velocity_max = 23.0
+    process.gravity = Vector3(0.0, -9.8, 0.0)
+    process.scale_min = 0.025
+    process.scale_max = 0.045
+    rain.process_material = process
+
+    var drop_mesh := BoxMesh.new()
+    drop_mesh.size = Vector3(0.018, 0.24, 0.018)
+    var drop_material := StandardMaterial3D.new()
+    drop_material.albedo_color = Color(0.65, 0.78, 0.9, 0.72)
+    drop_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    drop_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    drop_mesh.material = drop_material
+    rain.draw_pass_1 = drop_mesh
+    add_child(rain)
+
+func _cycle_weather() -> void:
+    weather_mode = (weather_mode + 1) % 3
+    match weather_mode:
+        0:
+            rain.emitting = false
+            road_material.albedo_color = Color(0.105, 0.115, 0.125)
+            road_material.roughness = 0.88
+            sun.light_energy = 1.25
+            sun.light_color = Color(1.0, 0.96, 0.88)
+        1:
+            rain.emitting = false
+            road_material.albedo_color = Color(0.12, 0.13, 0.15)
+            road_material.roughness = 0.62
+            sun.light_energy = 0.78
+            sun.light_color = Color(0.72, 0.78, 0.86)
+        2:
+            rain.emitting = true
+            road_material.albedo_color = Color(0.055, 0.065, 0.08)
+            road_material.roughness = 0.24
+            sun.light_energy = 0.48
+            sun.light_color = Color(0.62, 0.7, 0.82)
+
 func _build_hud() -> void:
     var hud := CanvasLayer.new()
     add_child(hud)
@@ -184,6 +258,12 @@ func _build_hud() -> void:
     _add_hold_button(hud, "▶", Vector2(125, 560), Vector2(78, 78), "right")
     _add_hold_button(hud, "BRAKE", Vector2(900, 560), Vector2(125, 90), "brake")
     _add_hold_button(hud, "GAS", Vector2(1050, 560), Vector2(125, 90), "gas")
+    var weather_button := Button.new()
+    weather_button.text = "WEATHER: CLEAR"
+    weather_button.position = Vector2(900, 25)
+    weather_button.size = Vector2(185, 48)
+    weather_button.pressed.connect(_cycle_weather)
+    hud.add_child(weather_button)
     var cam_button := Button.new()
     cam_button.text = "CAM"
     cam_button.position = Vector2(1100, 25)
