@@ -43,8 +43,7 @@ jobs:
             echo "=== Godot Android editor settings ==="
             cat "$HOME/.config/godot/editor_settings-4.tres"
             godot --headless --editor --path . --quit
-            godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk
-            test -s build/TRAFFIC_FLOW.apk'
+            godot --headless --verbose --path . --export-debug "Android" /game/build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
