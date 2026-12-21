@@ -603,6 +603,85 @@ func _toggle_camera() -> void:
     camera_inside = not camera_inside
 
 
+
+func _add_lofted_body(parent: Node3D, width: float, length: float, color: Color) -> void:
+    # Rounded longitudinal body profile: narrower bumpers, fuller doors and softly curved shoulders.
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var sections := 20
+    var around := 20
+    for i in range(sections):
+        var t0 := float(i) / float(sections)
+        var t1 := float(i + 1) / float(sections)
+        var z0 := lerpf(-length * 0.5, length * 0.5, t0)
+        var z1 := lerpf(-length * 0.5, length * 0.5, t1)
+        var taper0 := 0.84 + 0.16 * sin(PI * t0)
+        var taper1 := 0.84 + 0.16 * sin(PI * t1)
+        for j in range(around):
+            var a0 := TAU * float(j) / float(around)
+            var a1 := TAU * float(j + 1) / float(around)
+            var p00 := Vector3(cos(a0) * width * 0.5 * taper0, 0.82 + sin(a0) * 0.31, z0)
+            var p01 := Vector3(cos(a1) * width * 0.5 * taper0, 0.82 + sin(a1) * 0.31, z0)
+            var p10 := Vector3(cos(a0) * width * 0.5 * taper1, 0.82 + sin(a0) * 0.31, z1)
+            var p11 := Vector3(cos(a1) * width * 0.5 * taper1, 0.82 + sin(a1) * 0.31, z1)
+            surface.add_vertex(p00)
+            surface.add_vertex(p10)
+            surface.add_vertex(p01)
+            surface.add_vertex(p01)
+            surface.add_vertex(p10)
+            surface.add_vertex(p11)
+    surface.generate_normals()
+    var body := MeshInstance3D.new()
+    body.mesh = surface.commit()
+    var paint := StandardMaterial3D.new()
+    paint.albedo_color = color
+    paint.metallic = 0.72
+    paint.roughness = 0.2
+    paint.clearcoat_enabled = true
+    paint.clearcoat = 0.9
+    paint.clearcoat_roughness = 0.13
+    body.material_override = paint
+    parent.add_child(body)
+
+func _add_cabin_glass(parent: Node3D, width: float, length: float) -> void:
+    # Sloped glasshouse silhouette built from a tapered rounded cabin mesh.
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var sections := 12
+    var around := 16
+    var cabin_length := length * 0.48
+    for i in range(sections):
+        var t0 := float(i) / float(sections)
+        var t1 := float(i + 1) / float(sections)
+        var z0 := lerpf(-cabin_length * 0.5, cabin_length * 0.5, t0) + 0.05
+        var z1 := lerpf(-cabin_length * 0.5, cabin_length * 0.5, t1) + 0.05
+        var taper0 := 0.78 + 0.22 * sin(PI * t0)
+        var taper1 := 0.78 + 0.22 * sin(PI * t1)
+        for j in range(around):
+            var a0 := TAU * float(j) / float(around)
+            var a1 := TAU * float(j + 1) / float(around)
+            var p00 := Vector3(cos(a0) * width * 0.41 * taper0, 1.42 + sin(a0) * 0.29, z0)
+            var p01 := Vector3(cos(a1) * width * 0.41 * taper0, 1.42 + sin(a1) * 0.29, z0)
+            var p10 := Vector3(cos(a0) * width * 0.41 * taper1, 1.42 + sin(a0) * 0.29, z1)
+            var p11 := Vector3(cos(a1) * width * 0.41 * taper1, 1.42 + sin(a1) * 0.29, z1)
+            surface.add_vertex(p00)
+            surface.add_vertex(p10)
+            surface.add_vertex(p01)
+            surface.add_vertex(p01)
+            surface.add_vertex(p10)
+            surface.add_vertex(p11)
+    surface.generate_normals()
+    var glass := MeshInstance3D.new()
+    glass.mesh = surface.commit()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.035, 0.075, 0.095, 0.82)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.metallic = 0.3
+    material.roughness = 0.12
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    glass.material_override = material
+    parent.add_child(glass)
+
 func _add_glossy_body(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
     var body := MeshInstance3D.new()
     var mesh := BoxMesh.new()
