@@ -356,6 +356,61 @@ func _add_wheels(parent: Node3D, width: float, length: float, wheel_radius: floa
             hub.material_override = metal
             parent.add_child(hub)
 
+            # Sport alloy rim with five paired spokes and a visible brake assembly.
+            var rim := MeshInstance3D.new()
+            var rim_mesh := TorusMesh.new()
+            rim_mesh.inner_radius = 0.235
+            rim_mesh.outer_radius = 0.285
+            rim_mesh.rings = 12
+            rim_mesh.ring_segments = 32
+            rim.mesh = rim_mesh
+            rim.rotation_degrees.y = 90.0
+            rim.position = Vector3(x * 1.03, 0.42, z)
+            var rim_mat := StandardMaterial3D.new()
+            rim_mat.albedo_color = Color(0.58, 0.61, 0.65)
+            rim_mat.metallic = 0.92
+            rim_mat.roughness = 0.24
+            rim.material_override = rim_mat
+            parent.add_child(rim)
+
+            for spoke_index in range(5):
+                var angle := TAU * float(spoke_index) / 5.0
+                var spoke := MeshInstance3D.new()
+                var spoke_mesh := BoxMesh.new()
+                spoke_mesh.size = Vector3(0.045, 0.34, 0.055)
+                spoke.mesh = spoke_mesh
+                spoke.position = Vector3(x * 1.04, 0.42 + sin(angle) * 0.145, z + cos(angle) * 0.145)
+                spoke.rotation_degrees = Vector3(rad_to_deg(angle), 0.0, 0.0)
+                spoke.material_override = metal
+                parent.add_child(spoke)
+
+            var brake_disc := MeshInstance3D.new()
+            var disc_mesh := CylinderMesh.new()
+            disc_mesh.top_radius = 0.245
+            disc_mesh.bottom_radius = 0.245
+            disc_mesh.height = 0.035
+            disc_mesh.radial_segments = 32
+            brake_disc.mesh = disc_mesh
+            brake_disc.rotation_degrees.z = 90.0
+            brake_disc.position = Vector3(x * 0.91, 0.42, z)
+            var disc_mat := StandardMaterial3D.new()
+            disc_mat.albedo_color = Color(0.34, 0.36, 0.38)
+            disc_mat.metallic = 0.82
+            disc_mat.roughness = 0.4
+            brake_disc.material_override = disc_mat
+            parent.add_child(brake_disc)
+
+            var caliper := MeshInstance3D.new()
+            var caliper_mesh := BoxMesh.new()
+            caliper_mesh.size = Vector3(0.09, 0.2, 0.13)
+            caliper.mesh = caliper_mesh
+            caliper.position = Vector3(x * 0.98, 0.56, z - 0.12)
+            var caliper_mat := StandardMaterial3D.new()
+            caliper_mat.albedo_color = Color(0.62, 0.075, 0.035)
+            caliper_mat.roughness = 0.48
+            caliper.material_override = caliper_mat
+            parent.add_child(caliper)
+
 
 func _build_weather_effects() -> void:
     rain = GPUParticles3D.new()
