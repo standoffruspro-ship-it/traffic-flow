@@ -15,6 +15,8 @@ var gas_pressed := false
 var brake_pressed := false
 var speed_label: Label
 var gear_label: Label
+var steering_visual := 0.0
+var wheel_nodes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     randomize()
@@ -29,15 +31,24 @@ func _physics_process(delta: float) -> void:
     var gas := gas_pressed or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
     var brake := brake_pressed or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 
+    # Simplified road-car response: stronger pull at low speed, gradual drag when coasting.
     if brake:
-        speed_kmh = maxf(0.0, speed_kmh - 115.0 * delta)
+        speed_kmh = maxf(0.0, speed_kmh - 145.0 * delta)
     elif gas:
-        speed_kmh = move_toward(speed_kmh, 170.0, 24.0 * delta)
+        var acceleration := lerpf(31.0, 13.0, clampf(speed_kmh / 170.0, 0.0, 1.0))
+        speed_kmh = move_toward(speed_kmh, 170.0, acceleration * delta)
     else:
-        speed_kmh = move_toward(speed_kmh, 0.0, 7.0 * delta)
+        speed_kmh = move_toward(speed_kmh, 0.0, 3.2 * delta)
 
-    var steer := float(right) - float(left)
-    car.position.x = clampf(car.position.x - steer * 5.0 * clampf(speed_kmh / 80.0, 0.25, 1.5) * delta, -6.1, 6.1)
+    var steer_input := float(right) - float(left)
+    steering_visual = move_toward(steering_visual, steer_input, 3.8 * delta)
+    var steering_effect := steering_visual * lerpf(2.2, 5.2, clampf(speed_kmh / 150.0, 0.0, 1.0))
+    car.position.x = clampf(car.position.x + steering_effect * delta, -6.1, 6.1)
+    car.rotation_degrees.z = -steering_visual * clampf(speed_kmh / 95.0, 0.0, 1.0) * 4.0
+
+    var wheel_spin := deg_to_rad(speed_kmh / 3.6 / 0.36) * delta
+    for wheel in wheel_nodes:
+        wheel.rotate_x(wheel_spin)
 
     var travel := speed_kmh / 3.6 * delta
     for vehicle in traffic:
@@ -48,8 +59,8 @@ func _physics_process(delta: float) -> void:
 
     speed_label.text = "%03d km/h" % int(speed_kmh)
     gear_label.text = "D" if speed_kmh < 125.0 else "S"
-    camera.position = Vector3(0.0, 1.58 if camera_inside else 4.2, -0.15 if camera_inside else 8.5)
-    camera.rotation_degrees = Vector3(-2.0 if camera_inside else -12.0, 0.0 if camera_inside else 180.0, 0.0)
+    camera.position = Vector3(0.0, 1.58 if camera_inside else 4.2, 0.45 if camera_inside else 8.5)
+    camera.rotation_degrees = Vector3(-2.0 if camera_inside else -12.0, 0.0, 0.0)
 
 func _build_world() -> void:
     var sun := DirectionalLight3D.new()
@@ -139,6 +150,8 @@ func _add_wheels(parent: Node3D, width: float, length: float, wheel_radius: floa
             rubber.roughness = 0.95
             wheel.material_override = rubber
             parent.add_child(wheel)
+            if parent == car:
+                wheel_nodes.append(wheel)
 
             var hub := MeshInstance3D.new()
             var hub_mesh := CylinderMesh.new()
