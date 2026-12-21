@@ -210,6 +210,7 @@ func _build_car() -> void:
     _add_emissive_box(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.72, 0.86, 1.0), 1.8)
     _add_emissive_box(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.72, 0.86, 1.0), 1.8)
     _build_exterior_details()
+    _build_headlight_beams()
     _add_wheels(car, 1.9, 4.6, 0.95)
     _build_interior()
 
@@ -272,6 +273,21 @@ func _build_exterior_details() -> void:
         exhaust.material_override = exhaust_mat
         car.add_child(exhaust)
 
+func _build_headlight_beams() -> void:
+    # Forward low beams; shadows stay disabled for mobile performance.
+    for side in [-1.0, 1.0]:
+        var beam := SpotLight3D.new()
+        beam.name = "LowBeam_%s" % str(side)
+        beam.position = Vector3(side * 0.58, 0.98, -2.22)
+        beam.rotation_degrees = Vector3(-2.0, 0.0, 0.0)
+        beam.light_color = Color(0.78, 0.86, 1.0)
+        beam.light_energy = 2.8
+        beam.spot_range = 42.0
+        beam.spot_angle = 31.0
+        beam.spot_attenuation = 1.25
+        beam.shadow_enabled = false
+        car.add_child(beam)
+        _add_emissive_box(car, Vector3(0.34, 0.14, 0.045), Vector3(side * 0.62, 1.0, 2.34), Color(1.0, 0.018, 0.012), 2.2)
 func _build_interior() -> void:
     # Dashboard and center console, placed inside the cabin for the cockpit camera.
     _add_box_to(car, Vector3(1.62, 0.28, 0.62), Vector3(0.0, 1.28, -0.82), Color(0.035, 0.042, 0.05))
@@ -390,8 +406,12 @@ func _build_traffic() -> void:
 func _add_vehicle_body(parent: Node3D, color: Color, detailed: bool) -> void:
     var length := 4.6 if detailed else 4.2
     var width := 1.9 if detailed else 1.82
-    _add_box_to(parent, Vector3(width, 0.62, length), Vector3(0, 0.82, 0), color)
-    _add_box_to(parent, Vector3(width * 0.82, 0.62, length * 0.48), Vector3(0, 1.42, 0.05), Color(0.055, 0.085, 0.105))
+    if detailed:
+        _add_lofted_body(parent, width, length, color)
+        _add_cabin_glass(parent, width, length)
+    else:
+        _add_box_to(parent, Vector3(width, 0.62, length), Vector3(0, 0.82, 0), color)
+        _add_box_to(parent, Vector3(width * 0.82, 0.62, length * 0.48), Vector3(0, 1.42, 0.05), Color(0.055, 0.085, 0.105))
     _add_box_to(parent, Vector3(width * 0.9, 0.12, 0.5), Vector3(0, 0.53, -length * 0.42), color.lightened(0.08))
     _add_box_to(parent, Vector3(width * 0.9, 0.12, 0.45), Vector3(0, 0.53, length * 0.43), color.darkened(0.12))
     _add_box_to(parent, Vector3(0.35, 0.12, 0.035), Vector3(-0.55, 0.88, -length * 0.505), Color(0.9, 0.92, 1.0))
