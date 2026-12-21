@@ -207,8 +207,8 @@ func _build_car() -> void:
     _add_box_to(car, Vector3(1.72, 0.5, 1.05), Vector3(0, 1.1, 1.65), Color(0.12, 0.16, 0.2))
     _add_box_to(car, Vector3(1.5, 0.035, 0.06), Vector3(0, 0.98, -2.31), Color(0.55, 0.58, 0.62))
     _add_box_to(car, Vector3(1.5, 0.035, 0.06), Vector3(0, 0.98, 2.31), Color(0.65, 0.035, 0.025))
-    _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
-    _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
+    _add_emissive_box(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.72, 0.86, 1.0), 1.8)
+    _add_emissive_box(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.72, 0.86, 1.0), 1.8)
     _build_exterior_details()
     _add_wheels(car, 1.9, 4.6, 0.95)
     _build_interior()
@@ -601,6 +601,54 @@ func _set_action(action: String, pressed: bool) -> void:
 
 func _toggle_camera() -> void:
     camera_inside = not camera_inside
+
+
+func _add_glossy_body(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
+    var body := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    body.mesh = mesh
+    body.position = pos
+    var paint := StandardMaterial3D.new()
+    paint.albedo_color = color
+    paint.metallic = 0.72
+    paint.roughness = 0.23
+    paint.clearcoat_enabled = true
+    paint.clearcoat = 0.85
+    paint.clearcoat_roughness = 0.16
+    paint.metallic_specular = 0.9
+    body.material_override = paint
+    parent.add_child(body)
+
+func _add_glass_box(parent: Node3D, size: Vector3, pos: Vector3) -> void:
+    var glass := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    glass.mesh = mesh
+    glass.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.035, 0.075, 0.095, 0.78)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.metallic = 0.35
+    material.roughness = 0.12
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    glass.material_override = material
+    parent.add_child(glass)
+
+func _add_emissive_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, power: float) -> void:
+    var lamp := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    lamp.mesh = mesh
+    lamp.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.emission_enabled = true
+    material.emission = color
+    material.emission_energy_multiplier = power
+    material.roughness = 0.2
+    lamp.material_override = material
+    parent.add_child(lamp)
 
 func _add_box_to(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
     var instance := _mesh_box(size, color)
