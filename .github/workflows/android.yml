@@ -1,0 +1,37 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**.gd"
+      - "**.tscn"
+      - "**.tres"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/android.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Export Android APK with Godot 4.3
+        run: |
+          mkdir -p build
+          docker run --rm \
+            -v "$PWD:/game" \
+            -w /game \
+            barichello/godot-ci:4.3 \
+            godot --headless --path . --export-debug "Android" build/TRAFFIC_FLOW.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRAFFIC-FLOW-Android
+          path: build/TRAFFIC_FLOW.apk
+          if-no-files-found: error
+          retention-days: 14
