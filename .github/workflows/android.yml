@@ -19,6 +19,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Inspect Godot Android toolchain
+        run: |
+          docker run --rm --entrypoint sh barichello/godot-ci:4.3 -c '
+            echo "=== USER AND ENV ==="
+            id
+            env | sort | grep -Ei "ANDROID|JAVA|GODOT|SDK" || true
+            echo "=== SDK LOCATIONS ==="
+            for d in /opt/android-sdk /opt/android /usr/lib/android-sdk /root/Android/Sdk /home/godot/Android/Sdk /usr/local/android-sdk; do
+              if [ -d "$d" ]; then echo "FOUND $d"; ls -la "$d"; fi
+            done
+            echo "=== SDK MANAGER / BUILD TOOLS ==="
+            command -v sdkmanager || true
+            find / -type d -name "build-tools" 2>/dev/null | head -20
+            echo "=== GODOT TEMPLATES ==="
+            find / -path "*/export_templates/*" -maxdepth 8 2>/dev/null | head -30
+          '
+
       - name: Export Android APK with Godot 4.3
         run: |
           mkdir -p build
@@ -28,14 +45,6 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
-            echo "HOME=$HOME"
-            mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
-            if [ "$HOME" != "/root" ]; then
-              cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/" 2>/dev/null || true
-              cp -a /root/.config/godot "$HOME/.config/" 2>/dev/null || true
-            fi
-            mkdir -p "$HOME/.config/godot"
-            echo "export/android/java_sdk_path = \"/usr/lib/jvm/java-17-openjdk-amd64\"" >> "$HOME/.config/godot/editor_settings-4.3.tres"
             godot --headless --editor --path . --quit
             godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
 
