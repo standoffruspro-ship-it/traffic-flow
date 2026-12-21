@@ -28,7 +28,6 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
-            godot --headless --editor --path . --install-android-build-template --quit
             godot --headless --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
