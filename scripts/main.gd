@@ -128,10 +128,46 @@ func _build_car() -> void:
     _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
     _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
     _add_wheels(car, 1.9, 4.6, 0.95)
+    _build_interior()
 
     camera = Camera3D.new()
     camera.current = true
     car.add_child(camera)
+
+
+func _build_interior() -> void:
+    # Dashboard and center console, placed inside the cabin for the cockpit camera.
+    _add_box_to(car, Vector3(1.62, 0.28, 0.62), Vector3(0.0, 1.28, -0.82), Color(0.035, 0.042, 0.05))
+    _add_box_to(car, Vector3(0.48, 0.42, 0.58), Vector3(0.0, 1.02, -0.18), Color(0.055, 0.06, 0.065))
+    _add_box_to(car, Vector3(0.34, 0.22, 0.035), Vector3(0.0, 1.34, -1.14), Color(0.012, 0.018, 0.022))
+    _add_box_to(car, Vector3(0.38, 0.035, 0.28), Vector3(0.0, 0.82, 0.28), Color(0.07, 0.075, 0.08))
+
+    # Driver and passenger seats.
+    for seat_x in [-0.57, 0.57]:
+        _add_box_to(car, Vector3(0.62, 0.82, 0.62), Vector3(seat_x, 1.0, 0.88), Color(0.045, 0.052, 0.06))
+        _add_box_to(car, Vector3(0.62, 0.38, 0.2), Vector3(seat_x, 1.48, 1.05), Color(0.055, 0.062, 0.07))
+
+    # Steering wheel: a dark ring with a metallic center and three spokes.
+    var steering_ring := MeshInstance3D.new()
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.145
+    ring_mesh.outer_radius = 0.19
+    ring_mesh.rings = 12
+    ring_mesh.ring_segments = 24
+    steering_ring.mesh = ring_mesh
+    steering_ring.rotation_degrees.x = 90.0
+    steering_ring.position = Vector3(-0.55, 1.34, -0.48)
+    var wheel_mat := StandardMaterial3D.new()
+    wheel_mat.albedo_color = Color(0.018, 0.022, 0.027)
+    wheel_mat.roughness = 0.72
+    steering_ring.material_override = wheel_mat
+    car.add_child(steering_ring)
+
+    _add_box_to(car, Vector3(0.045, 0.28, 0.045), Vector3(-0.55, 1.34, -0.48), Color(0.025, 0.03, 0.035))
+    _add_box_to(car, Vector3(0.28, 0.045, 0.045), Vector3(-0.55, 1.34, -0.48), Color(0.025, 0.03, 0.035))
+    _add_box_to(car, Vector3(0.12, 0.12, 0.055), Vector3(-0.55, 1.34, -0.48), Color(0.42, 0.44, 0.47))
+    _add_box_to(car, Vector3(0.42, 0.22, 0.035), Vector3(-0.55, 1.47, -0.88), Color(0.008, 0.014, 0.018))
+    _add_box_to(car, Vector3(0.36, 0.035, 0.03), Vector3(0.0, 1.1, -0.48), Color(0.28, 0.3, 0.32))
 
 func _build_traffic() -> void:
     for i in TRAFFIC_COUNT:
