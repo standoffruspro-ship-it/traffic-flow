@@ -29,6 +29,12 @@ jobs:
             barichello/godot-ci:4.3 \
             -c 'set -e
             export ANDROID_HOME=/usr/lib/android-sdk
+            JAVA_BIN=$(readlink -f "$(command -v java)")
+            export JAVA_HOME=$(dirname "$(dirname "$JAVA_BIN")")
+            echo "JAVA_HOME=$JAVA_HOME"
+            java -version
+            test -x "$JAVA_HOME/bin/java"
+            test -x "$ANDROID_HOME/platform-tools/adb"
             yes | sdkmanager --licenses >/dev/null 2>&1 || true
             sdkmanager --install "build-tools;33.0.2" "platforms;android-33"
             ls -la "$ANDROID_HOME/build-tools"
