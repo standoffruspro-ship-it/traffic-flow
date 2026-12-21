@@ -19,23 +19,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect Godot Android toolchain
-        run: |
-          docker run --rm --entrypoint sh barichello/godot-ci:4.3 -c '
-            echo "=== USER AND ENV ==="
-            id
-            env | sort | grep -Ei "ANDROID|JAVA|GODOT|SDK" || true
-            echo "=== SDK LOCATIONS ==="
-            for d in /opt/android-sdk /opt/android /usr/lib/android-sdk /root/Android/Sdk /home/godot/Android/Sdk /usr/local/android-sdk; do
-              if [ -d "$d" ]; then echo "FOUND $d"; ls -la "$d"; fi
-            done
-            echo "=== SDK MANAGER / BUILD TOOLS ==="
-            command -v sdkmanager || true
-            find / -type d -name "build-tools" 2>/dev/null | head -20
-            echo "=== GODOT TEMPLATES ==="
-            find / -path "*/export_templates/*" -maxdepth 8 2>/dev/null | head -30
-          '
-
       - name: Export Android APK with Godot 4.3
         run: |
           mkdir -p build
@@ -45,8 +28,13 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
+            export ANDROID_HOME=/usr/lib/android-sdk
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager --install "build-tools;33.0.2" "platforms;android-33"
+            ls -la "$ANDROID_HOME/build-tools"
             godot --headless --editor --path . --quit
-            godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
+            godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk
+            test -s build/TRAFFIC_FLOW.apk'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
