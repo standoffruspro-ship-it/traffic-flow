@@ -1,7 +1,8 @@
 extends Node3D
 
 const ROAD_LENGTH := 240.0
-const TRAFFIC_COUNT := 12
+const TRAFFIC_COUNT := 16
+const LANES := [-5.4, -1.8, 1.8, 5.4]
 
 var car: Node3D
 var camera: Camera3D
@@ -16,6 +17,7 @@ var speed_label: Label
 var gear_label: Label
 
 func _ready() -> void:
+    randomize()
     _build_world()
     _build_car()
     _build_traffic()
@@ -35,24 +37,25 @@ func _physics_process(delta: float) -> void:
         speed_kmh = move_toward(speed_kmh, 0.0, 7.0 * delta)
 
     var steer := float(right) - float(left)
-    car.position.x = clampf(car.position.x - steer * 5.0 * clampf(speed_kmh / 80.0, 0.25, 1.5) * delta, -5.0, 5.0)
+    car.position.x = clampf(car.position.x - steer * 5.0 * clampf(speed_kmh / 80.0, 0.25, 1.5) * delta, -6.1, 6.1)
 
     var travel := speed_kmh / 3.6 * delta
     for vehicle in traffic:
         vehicle.position.z += travel * 0.85
         if vehicle.position.z > 18.0:
-            vehicle.position.z = -ROAD_LENGTH * randf_range(0.55, 0.95)
-            vehicle.position.x = [-3.6, 0.0, 3.6][randi_range(0, 2)]
+            vehicle.position.z = -ROAD_LENGTH * randf_range(0.55, 0.98)
+            vehicle.position.x = LANES[randi_range(0, LANES.size() - 1)]
 
     speed_label.text = "%03d km/h" % int(speed_kmh)
     gear_label.text = "D" if speed_kmh < 125.0 else "S"
-    camera.position = Vector3(0.0, 1.65 if camera_inside else 4.2, 0.1 if camera_inside else 8.5)
-    camera.rotation_degrees = Vector3(-3.0 if camera_inside else -12.0, 180.0, 0.0)
+    camera.position = Vector3(0.0, 1.58 if camera_inside else 4.2, -0.15 if camera_inside else 8.5)
+    camera.rotation_degrees = Vector3(-2.0 if camera_inside else -12.0, 0.0 if camera_inside else 180.0, 0.0)
 
 func _build_world() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-42, -25, 0)
-    sun.light_energy = 1.2
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
     add_child(sun)
 
     var env_node := WorldEnvironment.new()
@@ -64,23 +67,34 @@ func _build_world() -> void:
     env_node.environment = env
     add_child(env_node)
 
-    _box("Road", Vector3(15, 0.2, ROAD_LENGTH), Vector3(0, -0.15, -100), Color(0.12, 0.13, 0.14))
-    for x in [-1.8, 1.8]:
+    _box("Road", Vector3(15, 0.2, ROAD_LENGTH), Vector3(0, -0.15, -100), Color(0.105, 0.115, 0.125))
+    _box("Left shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(-8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
+    _box("Right shoulder", Vector3(1.0, 0.12, ROAD_LENGTH), Vector3(8.0, -0.12, -100), Color(0.25, 0.26, 0.27))
+
+    for x in [-3.6, 0.0, 3.6]:
         for z in range(-220, 20, 12):
-            _box("Lane marking", Vector3(0.12, 0.025, 5), Vector3(x, -0.025, z), Color(0.92, 0.92, 0.84))
-    for x in [-7.6, 7.6]:
-        _box("Guardrail", Vector3(0.18, 0.8, ROAD_LENGTH), Vector3(x, 0.45, -100), Color(0.42, 0.45, 0.48))
+            _box("Lane marking", Vector3(0.12, 0.025, 5.5), Vector3(x, -0.025, z), Color(0.88, 0.89, 0.86))
+
+    for x in [-7.55, 7.55]:
+        _box("Guardrail", Vector3(0.16, 0.75, ROAD_LENGTH), Vector3(x, 0.38, -100), Color(0.42, 0.45, 0.48))
+        for z in range(-220, 20, 12):
+            _box("Guardrail post", Vector3(0.2, 0.9, 0.2), Vector3(x, 0.35, z), Color(0.32, 0.35, 0.38))
 
 func _build_car() -> void:
     car = Node3D.new()
     car.name = "Audi_A6_C6_Prototype"
     add_child(car)
-    var body := _mesh_box(Vector3(1.9, 0.65, 4.6), Color(0.12, 0.16, 0.2))
-    body.position.y = 0.85
-    car.add_child(body)
-    var cabin := _mesh_box(Vector3(1.55, 0.65, 2.15), Color(0.08, 0.12, 0.16))
-    cabin.position = Vector3(0, 1.48, 0.05)
-    car.add_child(cabin)
+
+    _add_vehicle_body(car, Color(0.12, 0.17, 0.22), true)
+    _add_box_to(car, Vector3(1.72, 0.55, 1.15), Vector3(0, 1.13, -1.55), Color(0.13, 0.17, 0.2))
+    _add_box_to(car, Vector3(1.62, 0.58, 1.65), Vector3(0, 1.42, 0.18), Color(0.045, 0.075, 0.095))
+    _add_box_to(car, Vector3(1.72, 0.5, 1.05), Vector3(0, 1.1, 1.65), Color(0.12, 0.16, 0.2))
+    _add_box_to(car, Vector3(1.5, 0.035, 0.06), Vector3(0, 0.98, -2.31), Color(0.55, 0.58, 0.62))
+    _add_box_to(car, Vector3(1.5, 0.035, 0.06), Vector3(0, 0.98, 2.31), Color(0.65, 0.035, 0.025))
+    _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
+    _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
+    _add_wheels(car, 1.9, 4.6, 0.95)
+
     camera = Camera3D.new()
     camera.current = true
     car.add_child(camera)
@@ -88,12 +102,58 @@ func _build_car() -> void:
 func _build_traffic() -> void:
     for i in TRAFFIC_COUNT:
         var vehicle := Node3D.new()
+        vehicle.name = "Traffic_vehicle_%02d" % i
         add_child(vehicle)
-        var body := _mesh_box(Vector3(1.75, 1.25, 4), Color.from_hsv(randf(), 0.55, 0.75))
-        body.position.y = 0.65
-        vehicle.add_child(body)
-        vehicle.position = Vector3([-3.6, 0.0, 3.6][i % 3], 0, -18.0 - i * 17.0)
+        var color := Color.from_hsv(randf(), 0.48, randf_range(0.48, 0.82))
+        _add_vehicle_body(vehicle, color, false)
+        vehicle.position = Vector3(LANES[i % LANES.size()], 0, -18.0 - i * 13.5)
         traffic.append(vehicle)
+
+func _add_vehicle_body(parent: Node3D, color: Color, detailed: bool) -> void:
+    var length := 4.6 if detailed else 4.2
+    var width := 1.9 if detailed else 1.82
+    _add_box_to(parent, Vector3(width, 0.62, length), Vector3(0, 0.82, 0), color)
+    _add_box_to(parent, Vector3(width * 0.82, 0.62, length * 0.48), Vector3(0, 1.42, 0.05), Color(0.055, 0.085, 0.105))
+    _add_box_to(parent, Vector3(width * 0.9, 0.12, 0.5), Vector3(0, 0.53, -length * 0.42), color.lightened(0.08))
+    _add_box_to(parent, Vector3(width * 0.9, 0.12, 0.45), Vector3(0, 0.53, length * 0.43), color.darkened(0.12))
+    _add_box_to(parent, Vector3(0.35, 0.12, 0.035), Vector3(-0.55, 0.88, -length * 0.505), Color(0.9, 0.92, 1.0))
+    _add_box_to(parent, Vector3(0.35, 0.12, 0.035), Vector3(0.55, 0.88, -length * 0.505), Color(0.9, 0.92, 1.0))
+    _add_box_to(parent, Vector3(0.35, 0.12, 0.035), Vector3(-0.55, 0.88, length * 0.505), Color(0.7, 0.025, 0.02))
+    _add_box_to(parent, Vector3(0.35, 0.12, 0.035), Vector3(0.55, 0.88, length * 0.505), Color(0.7, 0.025, 0.02))
+    _add_wheels(parent, width, length, 0.9)
+
+func _add_wheels(parent: Node3D, width: float, length: float, wheel_radius: float) -> void:
+    for x in [-width * 0.5, width * 0.5]:
+        for z in [-length * 0.32, length * 0.32]:
+            var wheel := MeshInstance3D.new()
+            var mesh := CylinderMesh.new()
+            mesh.top_radius = 0.36
+            mesh.bottom_radius = 0.36
+            mesh.height = 0.22
+            mesh.radial_segments = 16
+            wheel.mesh = mesh
+            wheel.rotation_degrees.z = 90
+            wheel.position = Vector3(x, 0.42, z)
+            var rubber := StandardMaterial3D.new()
+            rubber.albedo_color = Color(0.025, 0.028, 0.032)
+            rubber.roughness = 0.95
+            wheel.material_override = rubber
+            parent.add_child(wheel)
+
+            var hub := MeshInstance3D.new()
+            var hub_mesh := CylinderMesh.new()
+            hub_mesh.top_radius = 0.19
+            hub_mesh.bottom_radius = 0.19
+            hub_mesh.height = 0.235
+            hub.mesh = hub_mesh
+            hub.rotation_degrees.z = 90
+            hub.position = Vector3(x * 1.015, 0.42, z)
+            var metal := StandardMaterial3D.new()
+            metal.albedo_color = Color(0.48, 0.51, 0.55)
+            metal.metallic = 0.8
+            metal.roughness = 0.28
+            hub.material_override = metal
+            parent.add_child(hub)
 
 func _build_hud() -> void:
     var hud := CanvasLayer.new()
@@ -136,6 +196,11 @@ func _set_action(action: String, pressed: bool) -> void:
 
 func _toggle_camera() -> void:
     camera_inside = not camera_inside
+
+func _add_box_to(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
+    var instance := _mesh_box(size, color)
+    instance.position = pos
+    parent.add_child(instance)
 
 func _box(node_name: String, size: Vector3, pos: Vector3, color: Color) -> void:
     var instance := _mesh_box(size, color)
