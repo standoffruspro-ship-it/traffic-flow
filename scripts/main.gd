@@ -133,6 +133,7 @@ func _build_car() -> void:
     _add_box_to(car, Vector3(1.5, 0.035, 0.06), Vector3(0, 0.98, 2.31), Color(0.65, 0.035, 0.025))
     _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(-0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
     _add_box_to(car, Vector3(0.38, 0.16, 0.035), Vector3(0.55, 1.0, -2.33), Color(0.85, 0.9, 1.0))
+    _build_exterior_details()
     _add_wheels(car, 1.9, 4.6, 0.95)
     _build_interior()
 
@@ -140,6 +141,57 @@ func _build_car() -> void:
     camera.current = true
     car.add_child(camera)
 
+
+
+func _build_exterior_details() -> void:
+    # Front grille and chrome surround.
+    _add_box_to(car, Vector3(0.82, 0.42, 0.055), Vector3(0.0, 0.79, -2.36), Color(0.025, 0.03, 0.035))
+    _add_box_to(car, Vector3(0.88, 0.48, 0.035), Vector3(0.0, 0.79, -2.39), Color(0.48, 0.51, 0.55))
+    _add_box_to(car, Vector3(0.78, 0.37, 0.045), Vector3(0.0, 0.79, -2.415), Color(0.018, 0.022, 0.028))
+    for bar_y in [0.66, 0.75, 0.84, 0.93]:
+        _add_box_to(car, Vector3(0.72, 0.018, 0.012), Vector3(0.0, bar_y, -2.445), Color(0.52, 0.55, 0.58))
+    # Audi-style four-ring emblem approximation.
+    for ring_x in [-0.105, -0.035, 0.035, 0.105]:
+        var emblem := MeshInstance3D.new()
+        var emblem_mesh := TorusMesh.new()
+        emblem_mesh.inner_radius = 0.025
+        emblem_mesh.outer_radius = 0.034
+        emblem_mesh.rings = 8
+        emblem_mesh.ring_segments = 16
+        emblem.mesh = emblem_mesh
+        emblem.position = Vector3(ring_x, 1.02, -2.405)
+        var chrome := StandardMaterial3D.new()
+        chrome.albedo_color = Color(0.72, 0.75, 0.78)
+        chrome.metallic = 0.85
+        chrome.roughness = 0.22
+        emblem.material_override = chrome
+        car.add_child(emblem)
+
+    # Headlight lenses, side mirrors and door handles.
+    for side in [-1.0, 1.0]:
+        _add_box_to(car, Vector3(0.42, 0.13, 0.045), Vector3(side * 0.62, 1.02, -2.34), Color(0.72, 0.83, 0.92))
+        _add_box_to(car, Vector3(0.23, 0.16, 0.28), Vector3(side * 1.0, 1.45, -0.78), Color(0.055, 0.065, 0.075))
+        _add_box_to(car, Vector3(0.18, 0.035, 0.035), Vector3(side * 0.96, 1.04, -0.25), Color(0.65, 0.67, 0.68))
+        _add_box_to(car, Vector3(0.18, 0.035, 0.035), Vector3(side * 0.96, 1.04, 0.72), Color(0.65, 0.67, 0.68))
+        _add_box_to(car, Vector3(0.08, 0.08, 0.04), Vector3(side * 0.97, 0.93, 2.22), Color(0.7, 0.035, 0.025))
+
+    # Lower front air intake and rear exhaust finishers.
+    _add_box_to(car, Vector3(1.05, 0.16, 0.055), Vector3(0.0, 0.48, -2.34), Color(0.018, 0.022, 0.026))
+    for exhaust_x in [-0.58, 0.58]:
+        var exhaust := MeshInstance3D.new()
+        var exhaust_mesh := CylinderMesh.new()
+        exhaust_mesh.top_radius = 0.075
+        exhaust_mesh.bottom_radius = 0.075
+        exhaust_mesh.height = 0.09
+        exhaust.mesh = exhaust_mesh
+        exhaust.rotation_degrees.x = 90.0
+        exhaust.position = Vector3(exhaust_x, 0.48, 2.34)
+        var exhaust_mat := StandardMaterial3D.new()
+        exhaust_mat.albedo_color = Color(0.5, 0.53, 0.56)
+        exhaust_mat.metallic = 0.9
+        exhaust_mat.roughness = 0.25
+        exhaust.material_override = exhaust_mat
+        car.add_child(exhaust)
 
 func _build_interior() -> void:
     # Dashboard and center console, placed inside the cabin for the cockpit camera.
