@@ -28,14 +28,14 @@ jobs:
             --entrypoint sh \
             barichello/godot-ci:4.3 \
             -c 'set -e
-            mkdir -p /root/.local/share/godot/export_templates /root/.config
-            mv /root/.config/godot /root/.config/godot-ci-backup 2>/dev/null || true
-            mkdir -p /root/.config/godot
-            mv /root/.local/share/godot/export_templates/4.3.stable /root/.local/share/godot/export_templates/4.3.stable-ci 2>/dev/null || true
-            mkdir -p /root/.local/share/godot/export_templates/4.3.stable
-            if [ -d /root/.local/share/godot/export_templates/4.3.stable-ci ]; then
-              mv /root/.local/share/godot/export_templates/4.3.stable-ci/* /root/.local/share/godot/export_templates/4.3.stable/ || true
+            echo "HOME=$HOME"
+            mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
+            if [ "$HOME" != "/root" ]; then
+              cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/" 2>/dev/null || true
+              cp -a /root/.config/godot "$HOME/.config/" 2>/dev/null || true
             fi
+            mkdir -p "$HOME/.config/godot"
+            echo "export/android/java_sdk_path = \"/usr/lib/jvm/java-17-openjdk-amd64\"" >> "$HOME/.config/godot/editor_settings-4.3.tres"
             godot --headless --editor --path . --quit
             godot --headless --verbose --path . --export-debug "Android" build/TRAFFIC_FLOW.apk'
 
