@@ -22,6 +22,8 @@ var sun: DirectionalLight3D
 var rain: GPUParticles3D
 var weather_mode := 0
 var day_clock := 0.0
+var steering_wheel: MeshInstance3D
+var gauge_speed_label: Label3D
 var weather_button: Button
 var world_env: Environment
 
@@ -53,6 +55,10 @@ func _physics_process(delta: float) -> void:
     var steering_effect := steering_visual * lerpf(2.2, 5.2, clampf(speed_kmh / 150.0, 0.0, 1.0))
     car.position.x = clampf(car.position.x + steering_effect * delta, -6.1, 6.1)
     car.rotation_degrees.z = -steering_visual * clampf(speed_kmh / 95.0, 0.0, 1.0) * 4.0
+    if steering_wheel != null:
+        steering_wheel.rotation.z = -steering_visual * 0.58
+    if gauge_speed_label != null:
+        gauge_speed_label.text = str(int(speed_kmh)) + " km/h"
 
     var wheel_spin := deg_to_rad(speed_kmh / 3.6 / 0.36) * delta
     for wheel in wheel_nodes:
@@ -148,14 +154,14 @@ func _build_interior() -> void:
         _add_box_to(car, Vector3(0.62, 0.38, 0.2), Vector3(seat_x, 1.48, 1.05), Color(0.055, 0.062, 0.07))
 
     # Steering wheel: a dark ring with a metallic center and three spokes.
-    var steering_ring := MeshInstance3D.new()
+    steering_wheel = MeshInstance3D.new()
+    var steering_ring := steering_wheel
     var ring_mesh := TorusMesh.new()
     ring_mesh.inner_radius = 0.145
     ring_mesh.outer_radius = 0.19
     ring_mesh.rings = 12
     ring_mesh.ring_segments = 24
     steering_ring.mesh = ring_mesh
-    steering_ring.rotation_degrees.x = 90.0
     steering_ring.position = Vector3(-0.55, 1.34, -0.48)
     var wheel_mat := StandardMaterial3D.new()
     wheel_mat.albedo_color = Color(0.018, 0.022, 0.027)
@@ -168,6 +174,77 @@ func _build_interior() -> void:
     _add_box_to(car, Vector3(0.12, 0.12, 0.055), Vector3(-0.55, 1.34, -0.48), Color(0.42, 0.44, 0.47))
     _add_box_to(car, Vector3(0.42, 0.22, 0.035), Vector3(-0.55, 1.47, -0.88), Color(0.008, 0.014, 0.018))
     _add_box_to(car, Vector3(0.36, 0.035, 0.03), Vector3(0.0, 1.1, -0.48), Color(0.28, 0.3, 0.32))
+
+    # Illuminated instrument cluster with two circular dials.
+    for gauge_x in [-0.48, 0.02]:
+        var gauge_ring := MeshInstance3D.new()
+        var gauge_mesh := TorusMesh.new()
+        gauge_mesh.inner_radius = 0.105
+        gauge_mesh.outer_radius = 0.125
+        gauge_mesh.rings = 10
+        gauge_mesh.ring_segments = 24
+        gauge_ring.mesh = gauge_mesh
+        gauge_ring.position = Vector3(gauge_x, 1.48, -0.91)
+        var rim_mat := StandardMaterial3D.new()
+        rim_mat.albedo_color = Color(0.52, 0.57, 0.62)
+        rim_mat.metallic = 0.75
+        rim_mat.roughness = 0.3
+        gauge_ring.material_override = rim_mat
+        car.add_child(gauge_ring)
+
+        var gauge_face := MeshInstance3D.new()
+        var face_mesh := CylinderMesh.new()
+        face_mesh.top_radius = 0.105
+        face_mesh.bottom_radius = 0.105
+        face_mesh.height = 0.012
+        face_mesh.radial_segments = 32
+        gauge_face.mesh = face_mesh
+        gauge_face.rotation_degrees.x = 90.0
+        gauge_face.position = Vector3(gauge_x, 1.48, -0.9)
+        var face_mat := StandardMaterial3D.new()
+        face_mat.albedo_color = Color(0.006, 0.012, 0.016)
+        face_mat.roughness = 0.35
+        gauge_face.material_override = face_mat
+        car.add_child(gauge_face)
+
+    var gauge_text := Label3D.new()
+    gauge_text.text = "RPM x1000      km/h"
+    gauge_text.font_size = 24
+    gauge_text.pixel_size = 0.0018
+    gauge_text.modulate = Color(0.55, 0.9, 1.0)
+    gauge_text.position = Vector3(-0.49, 1.31, -0.88)
+    car.add_child(gauge_text)
+
+    gauge_speed_label = Label3D.new()
+    gauge_speed_label.text = "0 km/h"
+    gauge_speed_label.font_size = 30
+    gauge_speed_label.pixel_size = 0.0018
+    gauge_speed_label.modulate = Color(0.25, 0.95, 1.0)
+    gauge_speed_label.position = Vector3(-0.04, 1.49, -0.875)
+    car.add_child(gauge_speed_label)
+
+    # Center multimedia screen with a subtle blue backlight.
+    var display := MeshInstance3D.new()
+    var display_mesh := BoxMesh.new()
+    display_mesh.size = Vector3(0.34, 0.19, 0.018)
+    display.mesh = display_mesh
+    display.position = Vector3(0.0, 1.36, -0.51)
+    var display_mat := StandardMaterial3D.new()
+    display_mat.albedo_color = Color(0.015, 0.12, 0.17)
+    display_mat.emission_enabled = true
+    display_mat.emission = Color(0.015, 0.16, 0.22)
+    display_mat.emission_energy_multiplier = 0.65
+    display.material_override = display_mat
+    car.add_child(display)
+
+    var display_text := Label3D.new()
+    display_text.text = "MMI  AUDIO"
+    display_text.font_size = 22
+    display_text.pixel_size = 0.0014
+    display_text.modulate = Color(0.35, 0.85, 1.0)
+    display_text.position = Vector3(-0.13, 1.36, -0.495)
+    car.add_child(display_text)
+
 
 func _build_traffic() -> void:
     for i in TRAFFIC_COUNT:
