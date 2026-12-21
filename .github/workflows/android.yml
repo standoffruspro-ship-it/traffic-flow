@@ -39,7 +39,7 @@ jobs:
             sdkmanager --install "build-tools;33.0.2" "platforms;android-33"
             ls -la "$ANDROID_HOME/build-tools"
             mkdir -p "$HOME/.config/godot"
-            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.tres"
+            printf "[gd_resource type=EditorSettings format=3]\\n\\n[resource]\\nexport/android/java_sdk_path = \\\"%s\\\"\\nexport/android/android_sdk_path = \\\"%s\\\"\\n" "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.tres"
             echo "=== Godot Android editor settings ==="
             cat "$HOME/.config/godot/editor_settings-4.tres"
             echo "=== Godot version ==="
