@@ -19,45 +19,51 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Export Android APK with Godot 4.3
+      - name: Set up Java and Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        uses: android-actions/setup-android@v3
+
+      - name: Install official Godot 4.3 editor and export templates
+        shell: bash
         run: |
-          mkdir -p build
-          docker run --rm \
-            -v "$PWD:/game" \
-            -w /game \
-            --entrypoint sh \
-            barichello/godot-ci:4.3 \
-            -c 'set -e
-            export ANDROID_HOME=/usr/lib/android-sdk
-            JAVA_BIN=$(readlink -f "$(command -v java)")
-            export JAVA_HOME=$(dirname "$(dirname "$JAVA_BIN")")
-            echo "JAVA_HOME=$JAVA_HOME"
-            java -version
-            test -x "$JAVA_HOME/bin/java"
-            test -x "$ANDROID_HOME/platform-tools/adb"
-            yes | sdkmanager --licenses >/dev/null 2>&1 || true
-            sdkmanager --install "build-tools;33.0.2" "platforms;android-33"
-            ls -la "$ANDROID_HOME/build-tools"
-            mkdir -p "$HOME/.config/godot"
-            printf "[gd_resource type=EditorSettings format=3]\\n\\n[resource]\\nexport/android/java_sdk_path = \\\"%s\\\"\\nexport/android/android_sdk_path = \\\"%s\\\"\\n" "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.tres"
-            echo "=== Godot Android editor settings ==="
-            cat "$HOME/.config/godot/editor_settings-4.tres"
-            echo "=== Godot version ==="
-            godot --version
-            echo "=== Export presets ==="
-            godot --headless --path /game --list
-            echo "=== Export attempt ==="
-            set +e
-            godot --headless --verbose --path /game --export-debug "Android" /game/build/TRAFFIC_FLOW.apk 2>&1 | tee /tmp/godot-export.log
-            export_rc=${PIPESTATUS[0]}
-            set -e
-            echo "GODOT_EXPORT_EXIT=$export_rc"
-            echo "=== Files in build ==="
-            find /game/build -maxdepth 3 -type f -printf "%p %s bytes\\n"
-            echo "=== APK search ==="
-            find /game -type f -iname "*.apk" -printf "%p %s bytes\\n"
-            test "$export_rc" -eq 0
-            test -s /game/build/TRAFFIC_FLOW.apk'
+          set -euxo pipefail
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$HOME/godot/godot.zip"
+          unzip -o "$HOME/godot/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$HOME/godot/templates.tpz"
+          unzip -o "$HOME/godot/templates.tpz" -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          find "$HOME/.local/share/godot/export_templates/4.3.stable" -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/templates/android_release.apk"
+
+      - name: Export and verify Android APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          GODOT="$HOME/godot/Godot_v4.3-stable_linux.x86_64"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          mkdir -p "$HOME/.config/godot" build
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          "$GODOT" --version
+          "$GODOT" --headless --editor --path "$PWD" --quit
+          "$GODOT" --headless --verbose --path "$PWD" --export-debug "Android" "$PWD/build/TRAFFIC_FLOW.apk"
+          test -s build/TRAFFIC_FLOW.apk
+          file build/TRAFFIC_FLOW.apk
+          ls -lh build/TRAFFIC_FLOW.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
